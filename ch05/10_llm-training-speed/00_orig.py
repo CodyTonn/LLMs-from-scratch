@@ -9,10 +9,11 @@ import time
 import urllib.request
 
 import matplotlib.pyplot as plt
+import tiktoken
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
-import tiktoken
+
 
 #####################################
 # Chapter 2

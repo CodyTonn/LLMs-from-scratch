@@ -3,9 +3,12 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-import torch
 import chainlit
+import torch
 
+from llms_from_scratch.kv_cache.generate import (
+    generate_text_simple_stream
+)
 # For llms_from_scratch installation instructions, see:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.kv_cache.qwen3 import (
@@ -13,9 +16,6 @@ from llms_from_scratch.kv_cache.qwen3 import (
     Qwen3Tokenizer,
     download_from_huggingface_from_snapshots,
     load_weights_into_qwen
-)
-from llms_from_scratch.kv_cache.generate import (
-    generate_text_simple_stream
 )
 
 # ============================================================

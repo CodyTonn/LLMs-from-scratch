@@ -9,14 +9,14 @@ import io
 import os
 import sys
 import types
-import nbformat
-from packaging import version
 from typing import Optional, Tuple
-import torch
-import pytest
-import transformers
-from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding, apply_rotary_pos_emb
 
+import nbformat
+import pytest
+import torch
+import transformers
+from packaging import version
+from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding, apply_rotary_pos_emb
 
 transformers_version = transformers.__version__
 

@@ -5,10 +5,10 @@
 
 # File for internal use (unit tests)
 
-from pathlib import Path
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 
 def test_pretraining():

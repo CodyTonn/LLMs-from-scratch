@@ -10,8 +10,9 @@ Script that processes the Project Gutenberg files into fewer larger files.
 import argparse
 import os
 import re
-from tqdm import tqdm
+
 from gutenberg.src.cleanup import strip_headers
+from tqdm import tqdm
 
 
 def is_english(text, threshold=0.9):

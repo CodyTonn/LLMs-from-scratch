@@ -4,12 +4,12 @@
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
 
+import json
 import os
 from tempfile import TemporaryDirectory
 
-import requests
-import json
 import numpy as np
+import requests
 import tensorflow as tf
 from tqdm import tqdm
 

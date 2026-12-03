@@ -3,12 +3,12 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-import matplotlib.pyplot as plt
 import os
-import requests
-import torch
-import tiktoken
 
+import matplotlib.pyplot as plt
+import requests
+import tiktoken
+import torch
 
 # Import from local files
 from previous_chapters import GPTModel, create_dataloader_v1, generate_text_simple

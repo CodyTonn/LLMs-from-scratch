@@ -5,20 +5,19 @@
 
 
 import os
+# NEW imports (see Appendix A):
+import platform
 import time
 
 import matplotlib.pyplot as plt
 import requests
+import tiktoken
 import torch
 import torch.nn as nn
-from torch.utils.data import Dataset, DataLoader
-import tiktoken
-
-# NEW imports (see Appendix A):
-import platform
-from torch.utils.data.distributed import DistributedSampler
-from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.distributed import init_process_group, destroy_process_group
+from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.utils.data import Dataset, DataLoader
+from torch.utils.data.distributed import DistributedSampler
 
 
 # NEW: function to initialize a distributed process group (1 process / GPU)

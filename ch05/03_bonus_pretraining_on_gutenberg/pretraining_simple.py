@@ -13,8 +13,9 @@ processed the dataset as described in the README.md.
 
 import argparse
 import os
-from pathlib import Path
 import time
+from pathlib import Path
+
 import tiktoken
 import torch
 

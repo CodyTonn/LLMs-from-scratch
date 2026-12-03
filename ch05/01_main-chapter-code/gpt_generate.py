@@ -5,9 +5,9 @@
 
 import argparse
 import json
-import numpy as np
 import os
 
+import numpy as np
 import requests
 import tensorflow as tf
 import tiktoken

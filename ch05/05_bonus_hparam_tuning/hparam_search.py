@@ -6,6 +6,7 @@
 import itertools
 import math
 import os
+
 import tiktoken
 import torch
 
@@ -13,7 +14,6 @@ import torch
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.ch02 import create_dataloader_v1
 from llms_from_scratch.ch04 import GPTModel
-
 
 # Define a grid of hyperparameters to search over
 HPARAM_GRID = {

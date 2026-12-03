@@ -3,12 +3,12 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
+import chainlit
 import tiktoken
 import torch
-import chainlit
 
 # For llms_from_scratch installation instructions, see:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
@@ -18,7 +18,6 @@ from llms_from_scratch.ch05 import (
     text_to_token_ids,
     token_ids_to_text,
 )
-
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
