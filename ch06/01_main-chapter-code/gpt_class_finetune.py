@@ -24,6 +24,17 @@ from previous_chapters import GPTModel, load_weights_into_gpt
 
 
 def download_and_unzip_spam_data(url, zip_path, extracted_path, data_file_path):
+    """下载并解压短信垃圾邮件数据集。
+
+    参数:
+        url: 数据集压缩包的下载地址。
+        zip_path: 压缩包保存到本地的路径。
+        extracted_path: 解压后文件存放的目录。
+        data_file_path: 最终数据文件（.tsv）应位于的路径。
+
+    如果 data_file_path 已存在则跳过下载与解压，实现幂等执行。
+    下载时以流式方式分块写入，避免一次性把大文件读入内存。
+    """
     if data_file_path.exists():
         print(f"{data_file_path} already exists. Skipping download and extraction.")
         return
@@ -47,6 +58,11 @@ def download_and_unzip_spam_data(url, zip_path, extracted_path, data_file_path):
 
 
 def create_balanced_dataset(df):
+    """构造类别平衡的数据集（spam 与 ham 数量相同）。
+
+    先统计 spam 样本数，再从 ham 中随机抽取同样多（random_state=123 保证可复现），
+    最后与全部 spam 拼接返回，避免模型偏向多数类。
+    """
     # Count the instances of "spam"
     num_spam = df[df["Label"] == "spam"].shape[0]
 
@@ -60,6 +76,16 @@ def create_balanced_dataset(df):
 
 
 def random_split(df, train_frac, validation_frac):
+    """按比例随机划分训练集、验证集和测试集。
+
+    参数:
+        df: 待划分的 DataFrame。
+        train_frac: 训练集占比（如 0.7）。
+        validation_frac: 验证集占比（如 0.1），剩余部分作为测试集。
+
+    返回:
+        (train_df, validation_df, test_df) 三个 DataFrame。
+    """
     # Shuffle the entire DataFrame
     df = df.sample(frac=1, random_state=123).reset_index(drop=True)
 
@@ -76,7 +102,17 @@ def random_split(df, train_frac, validation_frac):
 
 
 class SpamDataset(Dataset):
+    """把短信文本包装成 PyTorch 数据集：分词、截断并填充到统一长度。"""
+
     def __init__(self, csv_file, tokenizer, max_length=None, pad_token_id=50256):
+        """读取 CSV 并预先完成分词与填充。
+
+        参数:
+            csv_file: 含 "Text" 与 "Label" 两列的 CSV 文件路径。
+            tokenizer: 分词器（如 tiktoken 的 GPT-2 编码）。
+            max_length: 统一序列长度；为 None 时取当前数据中最长的序列长度。
+            pad_token_id: 填充用的 token id，默认 50256（GPT-2 的 <|endoftext|>）。
+        """
         self.data = pd.read_csv(csv_file)
 
         # Pre-tokenize texts
@@ -101,6 +137,7 @@ class SpamDataset(Dataset):
         ]
 
     def __getitem__(self, index):
+        """返回第 index 个样本：(token 序列张量, 标签张量)。"""
         encoded = self.encoded_texts[index]
         label = self.data.iloc[index]["Label"]
         return (
@@ -109,21 +146,25 @@ class SpamDataset(Dataset):
         )
 
     def __len__(self):
+        """返回数据集中样本总数。"""
         return len(self.data)
 
     def _longest_encoded_length(self):
-        max_length = 0
-        for encoded_text in self.encoded_texts:
-            encoded_length = len(encoded_text)
-            if encoded_length > max_length:
-                max_length = encoded_length
-        return max_length
-        # Note: A more pythonic version to implement this method
-        # is the following, which is also used in the next chapter:
-        # return max(len(encoded_text) for encoded_text in self.encoded_texts)
+        """辅助方法：返回所有已编码文本中最长的 token 序列长度，用于确定填充长度。"""
+        return max(len(encoded_text) for encoded_text in self.encoded_texts)
 
 
 def calc_accuracy_loader(data_loader, model, device, num_batches=None):
+    """在给定数据加载器上计算分类准确率。
+
+    参数:
+        data_loader: 数据加载器。
+        model: 待评估模型。
+        device: 计算设备（"cpu" 或 "cuda"）。
+        num_batches: 只评估前多少个 batch；None 表示全部。
+
+    用序列最后一个 token 的输出 logits 做二分类预测，返回正确率（0~1）。
+    """
     model.eval()
     correct_predictions, num_examples = 0, 0
 
@@ -147,6 +188,11 @@ def calc_accuracy_loader(data_loader, model, device, num_batches=None):
 
 
 def calc_loss_batch(input_batch, target_batch, model, device):
+    """计算单个 batch 的交叉熵损失。
+
+    只取最后一个输出 token 的 logits 与目标标签计算 loss，
+    因为分类任务关心的是整段文本的最终表示。
+    """
     input_batch, target_batch = input_batch.to(device), target_batch.to(device)
     logits = model(input_batch)[:, -1, :]  # Logits of last output token
     loss = torch.nn.functional.cross_entropy(logits, target_batch)
@@ -154,6 +200,13 @@ def calc_loss_batch(input_batch, target_batch, model, device):
 
 
 def calc_loss_loader(data_loader, model, device, num_batches=None):
+    """计算整个数据加载器上的平均损失。
+
+    参数:
+        num_batches: 最多统计多少个 batch；None 表示全部。
+
+    若数据加载器为空则返回 NaN，否则返回各 batch 损失的平均值。
+    """
     total_loss = 0.
     if len(data_loader) == 0:
         return float("nan")
@@ -171,6 +224,14 @@ def calc_loss_loader(data_loader, model, device, num_batches=None):
 
 
 def evaluate_model(model, train_loader, val_loader, device, eval_iter):
+    """同时评估训练集与验证集的损失，用于训练过程监控。
+
+    参数:
+        eval_iter: 每个数据集只评估前多少个 batch，以控制评估开销。
+
+    评估前后会切换 model.eval()/model.train()，确保 dropout 等层行为正确。
+    返回 (train_loss, val_loss)。
+    """
     model.eval()
     with torch.no_grad():
         train_loss = calc_loss_loader(train_loader, model, device, num_batches=eval_iter)
@@ -181,6 +242,22 @@ def evaluate_model(model, train_loader, val_loader, device, eval_iter):
 
 def train_classifier_simple(model, train_loader, val_loader, optimizer, device, num_epochs,
                             eval_freq, eval_iter):
+    """分类任务的简单训练循环（不含梯度裁剪、学习率调度等进阶技巧）。
+
+    参数:
+        model: 待微调的模型。
+        train_loader: 训练数据加载器。
+        val_loader: 验证数据加载器。
+        optimizer: 优化器。
+        device: 计算设备。
+        num_epochs: 训练轮数。
+        eval_freq: 每多少个全局 step 评估一次损失。
+        eval_iter: 每次评估时使用的 batch 数量。
+
+    返回:
+        (train_losses, val_losses, train_accs, val_accs, examples_seen)
+        即训练/验证损失曲线、每轮训练/验证准确率，以及累计处理的样本数。
+    """
     # Initialize lists to track losses and tokens seen
     train_losses, val_losses, train_accs, val_accs = [], [], [], []
     examples_seen, global_step = 0, -1
@@ -218,6 +295,18 @@ def train_classifier_simple(model, train_loader, val_loader, optimizer, device, 
 
 
 def plot_values(epochs_seen, examples_seen, train_values, val_values, label="loss"):
+    """绘制训练/验证曲线，并把结果保存为 PDF。
+
+    参数:
+        epochs_seen: 与曲线点对应的 epoch 横坐标。
+        examples_seen: 与曲线点对应的已见样本数（用于第二条横轴）。
+        train_values: 训练集指标序列（损失或准确率）。
+        val_values: 验证集指标序列。
+        label: 纵轴名称，"loss" 或 "accuracy"，同时决定输出文件名。
+
+    使用 twiny() 添加共享 y 轴的第二条 x 轴，展示“已见样本数”。
+    输出文件为 {label}-plot.pdf。
+    """
     fig, ax1 = plt.subplots(figsize=(5, 3))
 
     # Plot training and validation loss against epochs
